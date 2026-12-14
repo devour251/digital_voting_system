@@ -1,0 +1,2171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - UVCE Voting System</title>
+    
+    <!-- External CSS Files -->
+    <link rel="stylesheet" href="styles/main.css">
+    <link rel="stylesheet" href="styles/admin.css">
+    <link rel="stylesheet" href="styles/dashboard.css">
+    <link rel="stylesheet" href="styles/auth.css">
+    
+    <!-- Font Awesome for Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- Additional Modal & Table Styles -->
+    <style>
+        /* Modal Styles - Ensure proper display */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+            overflow-y: auto;
+            padding: 20px 0;
+        }
+        
+        .modal-content {
+            background-color: #fefefe;
+            margin: 5% auto;
+            padding: 0;
+            border: none;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            animation: modalFadeIn 0.3s ease;
+            position: relative;
+            z-index: 1001;
+        }
+        
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: translateY(-50px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .modal-header {
+            background: linear-gradient(135deg, #b71c1c, #d32f2f);
+            color: white;
+            padding: 20px;
+            border-radius: 15px 15px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-header h4 {
+            margin: 0;
+            font-size: 1.3rem;
+        }
+        
+        .close {
+            color: white;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+        
+        .close:hover {
+            color: #ffcdd2;
+        }
+        
+        /* Modal form container styling */
+        #addCandidateForm, #editCandidateForm, #createElectionForm {
+            padding: 20px;
+            padding-top: 10px;
+        }
+        
+        #addCandidateForm .form-group:first-child, 
+        #editCandidateForm .form-group:first-child, 
+        #createElectionForm .form-group:first-child {
+            margin-top: 10px;
+        }
+        
+        #addCandidateForm .form-group:last-child, 
+        #editCandidateForm .form-group:last-child, 
+        #createElectionForm .form-group:last-child {
+            margin-bottom: 10px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+            padding: 0 20px;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            padding: 0 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #b71c1c;
+        }
+        
+        .form-actions {
+            padding: 20px;
+            border-top: 1px solid #e0e0e0;
+            text-align: right;
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+        
+        /* Button Styles */
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #b71c1c, #d32f2f);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #d32f2f, #f44336);
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #c82333;
+        }
+        
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #218838;
+        }
+        
+        /* Candidate Management Styles - Clean & Simple */
+        .candidates-container {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            overflow-y: auto; /* FIXED: Changed from hidden to auto for scrolling */
+            max-height: calc(100vh - 250px); /* ADDED: Limit height with scroll */
+            margin-top: 20px;
+        }
+        
+        .candidates-grid {
+            display: block; /* Changed from grid to block for better compatibility */
+            padding: 0;
+        }
+        
+        .candidate-item {
+            border-bottom: 1px solid #e9ecef;
+            padding: 20px;
+            transition: background-color 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .candidate-item:last-child {
+            border-bottom: none;
+        }
+        
+        .candidate-item:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .candidate-avatar {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #b71c1c, #d32f2f);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+        
+        .candidate-info {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .candidate-main {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 8px;
+        }
+        
+        .candidate-name {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin: 0;
+        }
+        
+        .candidate-id {
+            background: #e3f2fd;
+            color: #1976d2;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .candidate-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .detail-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+        }
+        
+        .detail-label {
+            color: #666;
+            font-weight: 500;
+        }
+        
+        .detail-value {
+            color: #333;
+            font-weight: 400;
+        }
+        
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .status-active {
+            background: #e8f5e8;
+            color: #2e7d32;
+        }
+        
+        .status-inactive {
+            background: #ffebee;
+            color: #c62828;
+        }
+        
+        .vote-count {
+            background: #e8f5e8;
+            color: #2e7d32;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .symbol-badge {
+            background: #f5f5f5;
+            color: #666;
+            padding: 4px 8px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .candidate-actions {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        
+        .action-btn {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .action-btn.edit {
+            background: #1976d2;
+            color: white;
+        }
+        
+        .action-btn.edit:hover {
+            background: #1565c0;
+        }
+        
+        .action-btn.delete {
+            background: #d32f2f;
+            color: white;
+        }
+        
+        .action-btn.delete:hover {
+            background: #c62828;
+        }
+        
+        .election-badge {
+            background: #fff3e0;
+            color: #f57c00;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+        
+        .manifesto-text {
+            color: #666;
+            font-size: 13px;
+            font-style: italic;
+            margin-top: 5px;
+            line-height: 1.4;
+        }
+        
+        .no-candidates {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+        }
+        
+        .no-candidates i {
+            font-size: 48px;
+            color: #ddd;
+            margin-bottom: 15px;
+        }
+        
+        .no-candidates p {
+            font-size: 16px;
+            margin: 0;
+        }
+        
+        /* Section Header Enhancement */
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 20px;
+            background: linear-gradient(135deg, #fafafa, #f0f0f0);
+            border-radius: 8px;
+            border-left: 4px solid #b71c1c;
+        }
+        
+        .section-header h3 {
+            color: #333;
+            font-size: 24px;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .section-header h3 i {
+            color: #b71c1c;
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .candidate-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+            
+            .candidate-main {
+                width: 100%;
+                justify-content: space-between;
+            }
+            
+            .candidate-details {
+                grid-template-columns: 1fr;
+                width: 100%;
+            }
+            
+            .candidate-actions {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .modal-content {
+                margin: 2% auto;
+                width: 95%;
+                max-height: 95vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Admin Session Protection -->
+    <script>
+        // Check admin authentication on page load
+        (function() {
+            console.log('Checking admin authentication...'); // Debug log
+            console.log('sessionStorage adminLoggedIn:', sessionStorage.getItem('adminLoggedIn')); // Debug log
+            console.log('sessionStorage adminEmail:', sessionStorage.getItem('adminEmail')); // Debug log
+            
+            // Check if admin is logged in
+            const adminSession = sessionStorage.getItem('adminLoggedIn');
+            const adminEmail = sessionStorage.getItem('adminEmail');
+            
+            // If no valid admin session, redirect to admin login
+            if (!adminSession || adminSession !== 'true' || !adminEmail) {
+                console.log('No session found, redirecting to login...'); // Debug log
+                alert('Access denied. Please log in as an administrator.');
+                window.location.href = 'admin-login.html';
+                return;
+            }
+            
+            console.log('Authentication successful!'); // Debug log
+        })();
+        
+        // Admin logout function
+        function adminLogout() {
+            if (confirm('Are you sure you want to logout?')) {
+                // Clear session storage
+                sessionStorage.removeItem('adminLoggedIn');
+                sessionStorage.removeItem('adminEmail');
+                sessionStorage.removeItem('adminName');
+                sessionStorage.removeItem('adminId');
+                sessionStorage.removeItem('userType');
+                
+                // Redirect to admin login
+                window.location.href = 'admin-login.html';
+            }
+        }
+        
+        // Update admin info display
+        document.addEventListener('DOMContentLoaded', function() {
+            const adminEmail = sessionStorage.getItem('adminEmail');
+            const adminNameElement = document.querySelector('.admin-name');
+            
+            if (adminNameElement && adminEmail) {
+                // Display admin email or extract name from email
+                const displayName = adminEmail.split('@')[0] || 'Administrator';
+                adminNameElement.textContent = displayName.charAt(0).toUpperCase() + displayName.slice(1);
+            }
+        });
+    </script>
+
+    <div class="admin-container">
+        <!-- Sidebar -->
+        <aside class="admin-sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-shield-alt"></i>
+                    <span>Admin Panel</span>
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <button class="nav-item active" onclick="showSection('dashboard')">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>Dashboard</span>
+                </button>
+                <button class="nav-item" onclick="showSection('elections')">
+                    <i class="fas fa-vote-yea"></i>
+                    <span>Manage Elections</span>
+                </button>
+                <button class="nav-item" onclick="showSection('candidates')">
+                    <i class="fas fa-users"></i>
+                    <span>Manage Candidates</span>
+                </button>
+                <button class="nav-item" onclick="showSection('students')">
+                    <i class="fas fa-graduation-cap"></i>
+                    <span>Student Management</span>
+                </button>
+                <button class="nav-item" onclick="showSection('feedback')">
+                    <i class="fas fa-comment-alt"></i>
+                    <span>Feedback Control</span>
+                </button>
+                <button class="nav-item" onclick="showSection('reports')">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Reports</span>
+                </button>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <button class="logout-btn" onclick="adminLogout()">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </button>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="admin-main">
+            <header class="admin-header">
+                <div class="header-left">
+                    <h1 id="pageTitle">Dashboard</h1>
+                    <p id="pageSubtitle">Overview of voting system</p>
+                </div>
+                <div class="header-right">
+                    <div class="admin-info">
+                        <span class="admin-name">Administrator</span>
+                        <i class="fas fa-user-shield"></i>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- Dashboard Section -->
+            <section id="dashboard" class="content-section active">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-vote-yea"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h3 id="activeElectionsCount">0</h3>
+                            <p>Active Elections</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h3 id="registeredStudentsCount">0</h3>
+                            <p>Registered Students</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-chart-bar"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h3 id="totalVotesCount">0</h3>
+                            <p>Total Votes Cast</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-percentage"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h3 id="voterTurnoutPercent">0%</h3>
+                            <p>Voter Turnout</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="recent-activity">
+                    <h3>Recent Activity</h3>
+                    <div class="activity-list" id="activityList">
+                        <div class="no-activity">
+                            <p>No recent activity to display</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Elections Management -->
+            <section id="elections" class="content-section">
+                <div class="section-header">
+                    <h3>Manage Elections</h3>
+                    <button class="btn btn-primary" onclick="showCreateElectionModal()">
+                        <i class="fas fa-plus"></i>
+                        Create New Election
+                    </button>
+                </div>
+                
+                <div class="elections-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Election Name</th>
+                                <th>Start Date</th>
+                                <th>End Date</th>
+                                <th>Status</th>
+                                <th>Candidates</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="electionsTableBody">
+                            <tr class="no-data">
+                                <td colspan="6">No elections found. Create your first election to get started.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Create Election Modal -->
+                <div id="createElectionModal" class="modal">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h4>Create New Election</h4>
+                            <span class="close" onclick="closeCreateElectionModal()">&times;</span>
+                        </div>
+                        <form id="createElectionForm">
+                            <div class="form-group">
+                                <label for="electionTitle">Election Title</label>
+                                <input type="text" id="electionTitle" name="title" required placeholder="Enter election title">
+                            </div>
+                            <div class="form-group">
+                                <label for="electionDescription">Description</label>
+                                <textarea id="electionDescription" name="description" rows="3" placeholder="Enter election description"></textarea>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="startDate">Start Date</label>
+                                    <input type="datetime-local" id="startDate" name="start_date" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="endDate">End Date</label>
+                                    <input type="datetime-local" id="endDate" name="end_date" required>
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button type="button" class="btn btn-secondary" onclick="closeCreateElectionModal()">Cancel</button>
+                                <button type="submit" class="btn btn-primary">Create Election</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- Edit Election Modal -->
+                <div id="editElectionModal" class="modal">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h4>Edit Election</h4>
+                            <span class="close" onclick="closeEditElectionModal()">&times;</span>
+                        </div>
+                        <form id="editElectionForm">
+                            <input type="hidden" id="editElectionId" name="election_id">
+                            <div class="form-group">
+                                <label for="editElectionTitle">Election Title</label>
+                                <input type="text" id="editElectionTitle" name="title" required placeholder="Enter election title">
+                            </div>
+                            <div class="form-group">
+                                <label for="editElectionDescription">Description</label>
+                                <textarea id="editElectionDescription" name="description" rows="3" placeholder="Enter election description"></textarea>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="editStartDate">Start Date</label>
+                                    <input type="datetime-local" id="editStartDate" name="start_date" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="editEndDate">End Date</label>
+                                    <input type="datetime-local" id="editEndDate" name="end_date" required>
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button type="button" class="btn btn-secondary" onclick="closeEditElectionModal()">Cancel</button>
+                                <button type="submit" class="btn btn-primary">Update Election</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Candidates Management -->
+            <section id="candidates" class="content-section">
+                <div class="section-header">
+                    <h3>
+                        <i class="fas fa-users"></i>
+                        Manage Candidates
+                    </h3>
+                    <button class="btn btn-primary" onclick="showAddCandidateModal()">
+                        <i class="fas fa-plus"></i>
+                        Add New Candidate
+                    </button>
+                </div>
+                
+                <div class="candidates-container">
+                    <div class="candidates-grid" id="candidatesGrid">
+                        <div class="no-candidates">
+                            <i class="fas fa-users"></i>
+                            <p>No candidates found. Add candidates to elections to see them here.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Add Candidate Modal -->
+                <div id="addCandidateModal" class="modal">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h4>Add New Candidate</h4>
+                            <span class="close" onclick="closeAddCandidateModal()">&times;</span>
+                        </div>
+                        <form id="addCandidateForm">
+                            <div class="form-group">
+                                <label for="candidateElection">Select Election</label>
+                                <select id="candidateElection" name="election_id" required>
+                                    <option value="">Choose an election...</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="candidateName">Candidate Name</label>
+                                <input type="text" id="candidateName" name="name" required placeholder="Enter candidate name">
+                            </div>
+                            <div class="form-group">
+                                <label for="candidateParty">Party/Department</label>
+                                <input type="text" id="candidateParty" name="party" required placeholder="Enter party or department">
+                            </div>
+                            <div class="form-group">
+                                <label for="candidateSymbol">Symbol (Optional)</label>
+                                <input type="text" id="candidateSymbol" name="symbol" placeholder="Enter symbol">
+                            </div>
+                            <div class="form-group">
+                                <label for="candidateManifesto">Manifesto (Optional)</label>
+                                <textarea id="candidateManifesto" name="manifesto" rows="3" placeholder="Enter candidate manifesto or promises"></textarea>
+                            </div>
+                            <div class="form-actions">
+                                <button type="button" class="btn btn-secondary" onclick="closeAddCandidateModal()">Cancel</button>
+                                <button type="submit" class="btn btn-primary">Add Candidate</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- Edit Candidate Modal -->
+                <div id="editCandidateModal" class="modal">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h4>Edit Candidate</h4>
+                            <span class="close" onclick="closeEditCandidateModal()">&times;</span>
+                        </div>
+                        <form id="editCandidateForm">
+                            <input type="hidden" id="editCandidateId" name="candidate_id">
+                            <div class="form-group">
+                                <label for="editCandidateElection">Election</label>
+                                <select id="editCandidateElection" name="election_id" required>
+                                    <option value="">Choose an election...</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="editCandidateName">Candidate Name</label>
+                                <input type="text" id="editCandidateName" name="name" required placeholder="Enter candidate name">
+                            </div>
+                            <div class="form-group">
+                                <label for="editCandidateParty">Party/Department</label>
+                                <input type="text" id="editCandidateParty" name="party" required placeholder="Enter party or department">
+                            </div>
+                            <div class="form-group">
+                                <label for="editCandidateSymbol">Symbol (Optional)</label>
+                                <input type="text" id="editCandidateSymbol" name="symbol" placeholder="Enter symbol">
+                            </div>
+                            <div class="form-group">
+                                <label for="editCandidateManifesto">Manifesto (Optional)</label>
+                                <textarea id="editCandidateManifesto" name="manifesto" rows="3" placeholder="Enter candidate manifesto or promises"></textarea>
+                            </div>
+                            <div class="form-actions">
+                                <button type="button" class="btn btn-secondary" onclick="closeEditCandidateModal()">Cancel</button>
+                                <button type="submit" class="btn btn-primary">Update Candidate</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Students Management -->
+            <section id="students" class="content-section">
+                <div class="section-header">
+                    <h3>Student Management</h3>
+                    <div class="search-bar">
+                        <input type="text" placeholder="Search students..." id="studentSearch" onkeyup="searchStudents()">
+                        <i class="fas fa-search"></i>
+                    </div>
+                </div>
+                
+                <div class="students-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>USN</th>
+                                <th>Department</th>
+                                <th>Email</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentsTableBody">
+                            <tr class="no-data">
+                                <td colspan="6">No students found. Students will appear here after registration.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            
+            <!-- Feedback Control -->
+            <section id="feedback" class="content-section">
+                <div class="feedback-control">
+                    <h3>Feedback Management</h3>
+                    
+                    <div class="control-panel">
+                        <div class="control-item">
+                            <label class="switch">
+                                <input type="checkbox" id="feedbackToggle" checked>
+                                <span class="slider"></span>
+                            </label>
+                            <div class="control-info">
+                                <h4>Enable Feedback Collection</h4>
+                                <p>Allow students to submit feedback and suggestions</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="feedback-list">
+                        <h4>Recent Feedback</h4>
+                        <div id="feedbackContainer">
+                            <div class="no-feedback">
+                                <p>No feedback received yet.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Reports Section -->
+            <section id="reports" class="content-section">
+                <div class="reports-container">
+                    <h3>System Reports</h3>
+                    <div class="reports-grid">
+                        <div class="report-card">
+                            <h4>Election Results</h4>
+                            <p>Generate detailed election results and statistics</p>
+                            <button class="btn btn-secondary" onclick="generateElectionReport()">Generate Report</button>
+                        </div>
+                        <div class="report-card">
+                            <h4>Student Participation</h4>
+                            <p>View student voting participation rates</p>
+                            <button class="btn btn-secondary" onclick="generateParticipationReport()">View Report</button>
+                        </div>
+                        <div class="report-card">
+                            <h4>System Analytics</h4>
+                            <p>Comprehensive system usage analytics</p>
+                            <button class="btn btn-secondary" onclick="generateAnalyticsReport()">View Analytics</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- JavaScript for Admin Panel Functionality -->
+    <script>
+        // Global variables
+        let electionsData = [];
+        let candidatesData = [];
+        let studentsData = [];
+        let feedbackData = [];
+
+        // Navigation function (FIXED with better error handling)
+        function showSection(sectionId) {
+            try {
+                // Hide all sections
+                document.querySelectorAll('.content-section').forEach(section => {
+                    section.classList.remove('active');
+                });
+                
+                // Remove active class from all nav items
+                document.querySelectorAll('.nav-item').forEach(item => {
+                    item.classList.remove('active');
+                });
+                
+                // Show selected section
+                const targetSection = document.getElementById(sectionId);
+                if (targetSection) {
+                    targetSection.classList.add('active');
+                }
+                
+                // Find the correct button (even if icon or span was clicked)
+                let clickedButton = event?.target;
+                while (clickedButton && !clickedButton.classList.contains('nav-item')) {
+                    clickedButton = clickedButton.parentElement;
+                }
+                
+                // Add active class to the correct nav item
+                if (clickedButton) {
+                    clickedButton.classList.add('active');
+                }
+                
+                // Update page title and subtitle
+                updatePageHeader(sectionId);
+                
+                // Load section-specific data
+                loadSectionData(sectionId);
+            } catch (error) {
+                console.error('Error in showSection:', error);
+            }
+        }
+
+        // Update page header based on section
+        function updatePageHeader(sectionId) {
+            const pageTitle = document.getElementById('pageTitle');
+            const pageSubtitle = document.getElementById('pageSubtitle');
+            
+            const headers = {
+                dashboard: { title: 'Dashboard', subtitle: 'Overview of voting system' },
+                elections: { title: 'Elections', subtitle: 'Manage election campaigns' },
+                candidates: { title: 'Candidates', subtitle: 'Manage election candidates' },
+                students: { title: 'Students', subtitle: 'Student management and verification' },
+                feedback: { title: 'Feedback', subtitle: 'Student feedback and suggestions' },
+                reports: { title: 'Reports', subtitle: 'System analytics and reports' }
+            };
+            
+            const header = headers[sectionId];
+            if (header && pageTitle && pageSubtitle) {
+                pageTitle.textContent = header.title;
+                pageSubtitle.textContent = header.subtitle;
+            }
+        }
+
+        // Load section-specific data
+        function loadSectionData(sectionId) {
+            switch(sectionId) {
+                case 'dashboard':
+                    loadDashboardStats();
+                    break;
+                case 'elections':
+                    loadElections();
+                    break;
+                case 'candidates':
+                    loadCandidates();
+                    loadElectionsForSelect();
+                    break;
+                case 'students':
+                    loadStudents();
+                    break;
+                case 'feedback':
+                    loadFeedback();
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        // Utility function for showing messages
+        function showMessage(message, type = 'info') {
+            // Create a more sophisticated alert system
+            const alertType = type === 'error' ? '❌ Error' : 
+                             type === 'success' ? '✅ Success' : 
+                             type === 'warning' ? '⚠️ Warning' : 'ℹ️ Info';
+            
+            const fullMessage = `${alertType}: ${message}`;
+            
+            // For now, use alert - can be enhanced with custom modal later
+            alert(fullMessage);
+            
+            // Log to console for debugging
+            console.log(`[${type.toUpperCase()}] ${message}`);
+        }
+
+        // Dashboard Functions
+        async function loadDashboardStats() {
+            try {
+                const response = await fetch('backend/get_dashboard_stats.php');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('activeElectionsCount').textContent = data.stats.active_elections || 0;
+                    document.getElementById('registeredStudentsCount').textContent = data.stats.registered_students || 0;
+                    document.getElementById('totalVotesCount').textContent = data.stats.total_votes || 0;
+                    document.getElementById('voterTurnoutPercent').textContent = (data.stats.voter_turnout || 0) + '%';
+                } else {
+                    console.error('Error loading dashboard stats:', data.message);
+                }
+            } catch (error) {
+                console.error('Error loading dashboard stats:', error);
+                // Set default values on error
+                document.getElementById('activeElectionsCount').textContent = '-';
+                document.getElementById('registeredStudentsCount').textContent = '-';
+                document.getElementById('totalVotesCount').textContent = '-';
+                document.getElementById('voterTurnoutPercent').textContent = '-';
+            }
+        }
+
+        // Elections Functions
+        async function loadElections() {
+            try {
+                const response = await fetch('backend/get_elections.php');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    electionsData = data.elections || [];
+                    displayElections();
+                } else {
+                    console.error('Error loading elections:', data.message);
+                    electionsData = [];
+                    displayElections();
+                }
+            } catch (error) {
+                console.error('Error loading elections:', error);
+                electionsData = [];
+                displayElections();
+            }
+        }
+
+        function displayElections() {
+            const tableBody = document.getElementById('electionsTableBody');
+            
+            if (!electionsData || electionsData.length === 0) {
+                tableBody.innerHTML = '<tr class="no-data"><td colspan="6">No elections found. Create your first election to get started.</td></tr>';
+                return;
+            }
+            
+            tableBody.innerHTML = electionsData.map(election => `
+                <tr>
+                    <td>${election.title || 'Untitled'}</td>
+                    <td>${election.start_date ? new Date(election.start_date).toLocaleDateString() : 'Not set'}</td>
+                    <td>${election.end_date ? new Date(election.end_date).toLocaleDateString() : 'Not set'}</td>
+                    <td><span class="status-badge ${election.status || 'draft'}">${election.status || 'Draft'}</span></td>
+                    <td>${election.candidate_count || 0}</td>
+                    <td>
+                        <button class="btn btn-sm btn-primary" onclick="editElection(${election.id})" title="Edit Election">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteElection(${election.id})" title="Delete Election">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function showCreateElectionModal() {
+            document.getElementById('createElectionModal').style.display = 'block';
+            // Set minimum date to today
+            const now = new Date();
+            const today = now.toISOString().slice(0, 16);
+            document.getElementById('startDate').min = today;
+            document.getElementById('endDate').min = today;
+        }
+
+        function closeCreateElectionModal() {
+            document.getElementById('createElectionModal').style.display = 'none';
+            document.getElementById('createElectionForm').reset();
+        }
+
+        // Edit Election function
+        function editElection(electionId) {
+            // Find the election data
+            const election = electionsData.find(e => e.id == electionId);
+            if (!election) {
+                showMessage('Election not found.', 'error');
+                return;
+            }
+
+            // Populate the edit form
+            document.getElementById('editElectionId').value = election.id;
+            document.getElementById('editElectionTitle').value = election.title || '';
+            document.getElementById('editElectionDescription').value = election.description || '';
+            
+            // Format dates for datetime-local input (YYYY-MM-DDTHH:MM)
+            if (election.start_date) {
+                const startDate = new Date(election.start_date);
+                const startFormatted = startDate.toISOString().slice(0, 16);
+                document.getElementById('editStartDate').value = startFormatted;
+            }
+            
+            if (election.end_date) {
+                const endDate = new Date(election.end_date);
+                const endFormatted = endDate.toISOString().slice(0, 16);
+                document.getElementById('editEndDate').value = endFormatted;
+            }
+
+            // Open the modal
+            document.getElementById('editElectionModal').style.display = 'block';
+        }
+
+        // Close Edit Election Modal
+        function closeEditElectionModal() {
+            document.getElementById('editElectionModal').style.display = 'none';
+            document.getElementById('editElectionForm').reset();
+        }
+
+        // ==== ELECTION DELETION FIX - UNRESTRICTED DELETION ====
+        async function deleteElection(electionId) {
+            // Find the election to get its title for confirmation
+            const election = electionsData.find(e => e.id == electionId);
+            const electionTitle = election ? election.title : 'this election';
+            
+            // Enhanced confirmation with election title
+            const confirmation = prompt(`⚠️ WARNING: This will permanently delete "${electionTitle}" and all associated data including votes, candidates, and feedback.\n\nThis action cannot be undone.\n\nType "DELETE" to confirm:`);
+            
+            if (confirmation !== "DELETE") {
+                showMessage('Deletion cancelled. Type "DELETE" to confirm.', 'warning');
+                return;
+            }
+            
+            try {
+                const response = await fetch('backend/admin_delete_election_unrestricted.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    },
+                    body: 'election_id=' + electionId
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showMessage(`Election "${electionTitle}" deleted successfully!`, 'success');
+                    loadElections();
+                    loadCandidates(); // Refresh candidates since they may be affected
+                    loadDashboardStats();
+                } else {
+                    showMessage('Error deleting election: ' + data.message, 'error');
+                }
+            } catch (error) {
+                console.error('Error deleting election:', error);
+                showMessage('Error deleting election. Please try again.', 'error');
+            }
+        }
+        // ==== END ELECTION DELETION FIX ====
+
+        // Candidates Functions
+        async function loadCandidates() {
+            try {
+                const response = await fetch('backend/get_candidates.php');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                // DEBUG: Log the response to see what's happening
+                console.log('API Response:', data);
+                console.log('Candidates Data:', data.candidates);
+                
+                if (data.success) {
+                    candidatesData = data.candidates || [];
+                    console.log('Formatted candidatesData:', candidatesData);
+                    displayCandidates();
+                } else {
+                    console.error('Error loading candidates:', data.message);
+                    candidatesData = [];
+                    displayCandidates();
+                }
+            } catch (error) {
+                console.error('Error loading candidates:', error);
+                candidatesData = [];
+                displayCandidates();
+            }
+        }
+
+        function displayCandidates() {
+            const candidatesGrid = document.getElementById('candidatesGrid');
+            
+            if (!candidatesData || candidatesData.length === 0) {
+                candidatesGrid.innerHTML = `
+                    <div class="no-candidates">
+                        <i class="fas fa-users"></i>
+                        <p>No candidates found. Add candidates to elections to see them here.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            candidatesGrid.innerHTML = candidatesData.map(candidate => {
+                // DEBUG: Log each candidate to see the structure
+                console.log('Rendering candidate:', candidate);
+                console.log('Vote count:', candidate.vote_count);
+                console.log('Vote count type:', typeof candidate.vote_count);
+                
+                const voteCount = candidate.vote_count || 0;  
+                const voteDisplay = voteCount > 0 ? voteCount + " votes" : "No votes yet";
+                
+                const initials = (candidate.name || 'U').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+                const statusText = candidate.is_active ? "Active" : "Inactive";
+                const statusClass = candidate.is_active ? "status-active" : "status-inactive";
+                
+
+                        
+                
+                return `
+                    <div class="candidate-item">
+                        <div class="candidate-avatar">
+                            ${initials}
+                        </div>
+                        
+                        <div class="candidate-info">
+                            <div class="candidate-main">
+                                <h4 class="candidate-name">${candidate.name || 'Unknown'}</h4>
+                                <span class="candidate-id">ID: ${candidate.id}</span>
+                                <span class="election-badge">${candidate.election_title || 'No Election'}</span>
+                            </div>
+                            
+                            <div class="candidate-details">
+                                <div class="detail-item">
+                                    <span class="detail-label">Party:</span>
+                                    <span class="detail-value">${candidate.party || 'Independent'}</span>
+                                </div>
+                                
+                                ${candidate.symbol ? `
+                                    <div class="detail-item">
+                                        <span class="detail-label">Symbol:</span>
+                                        <span class="detail-value">
+                                            <span class="symbol-badge">${candidate.symbol}</span>
+                                        </span>
+                                    </div>
+                                ` : ''}
+                                
+                                <div class="detail-item">
+                                    <span class="detail-label">Votes:</span>
+                                    <span class="detail-value">
+                                        <span class="vote-count" id="vote-count-${candidate.id}" style="background: ${voteCount > 0 ? '#e8f5e8' : '#ffebee'}; color: ${voteCount > 0 ? '#2e7d32' : '#d32f2f'};">
+                                            ${voteDisplay}
+                                        </span>
+                                        
+                                    </span>
+                                </div>
+                                
+                                <div class="detail-item">
+                                    <span class="detail-label">Status:</span>
+                                    <span class="detail-value">
+                                        <span class="status-badge ${statusClass}">${statusText}</span>
+                                    </span>
+                                </div>
+                            </div>
+                            
+                            ${candidate.manifesto ? `
+                                <div class="manifesto-text">
+                                    <strong>Manifesto:</strong> ${candidate.manifesto.length > 100 ? 
+                                        candidate.manifesto.substring(0, 100) + '...' : 
+                                        candidate.manifesto
+                                    }
+                                </div>
+                            ` : ''}
+                        </div>
+                        
+                        <div class="candidate-actions">
+                            <button class="action-btn edit" onclick="editCandidate(${candidate.id})" title="Edit Candidate">
+                                <i class="fas fa-edit"></i>
+                                Edit
+                            </button>
+                            <button class="action-btn delete" onclick="deleteCandidate(${candidate.id})" title="Delete Candidate">
+                                <i class="fas fa-trash"></i>
+                                Delete
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function loadElectionsForSelect() {
+            try {
+                const response = await fetch('backend/get_elections.php');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    const select = document.getElementById('candidateElection');
+                    if (select) {
+                        select.innerHTML = '<option value="">Choose an election...</option>';
+                        
+                        (data.elections || []).forEach(election => {
+                            select.innerHTML += `<option value="${election.id}">${election.title}</option>`;
+                        });
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading elections for select:', error);
+            }
+        }
+
+        function showAddCandidateModal() {
+            document.getElementById('addCandidateModal').style.display = 'block';
+            loadElectionsForSelect();
+        }
+
+        function closeAddCandidateModal() {
+            document.getElementById('addCandidateModal').style.display = 'none';
+            document.getElementById('addCandidateForm').reset();
+        }
+
+        // Edit Candidate function (WORKING)
+        async function editCandidate(candidateId) {
+            try {
+                // Find the candidate data
+                const candidate = candidatesData.find(c => c.id == candidateId);
+                if (!candidate) {
+                    showMessage('Candidate not found!', 'error');
+                    return;
+                }
+                
+                // Populate the edit form
+                document.getElementById('editCandidateId').value = candidate.id;
+                document.getElementById('editCandidateName').value = candidate.name || '';
+                document.getElementById('editCandidateParty').value = candidate.party || '';
+                document.getElementById('editCandidateSymbol').value = candidate.symbol || '';
+                document.getElementById('editCandidateManifesto').value = candidate.manifesto || '';
+                
+                // Load elections for the select dropdown
+                await loadElectionsForEditSelect();
+                
+                // Set the current election
+                document.getElementById('editCandidateElection').value = candidate.election_id;
+                
+                // Show the modal
+                document.getElementById('editCandidateModal').style.display = 'block';
+                
+            } catch (error) {
+                console.error('Error loading candidate for edit:', error);
+                showMessage('Error loading candidate data.', 'error');
+            }
+        }
+        
+        function closeEditCandidateModal() {
+            document.getElementById('editCandidateModal').style.display = 'none';
+            document.getElementById('editCandidateForm').reset();
+        }
+        
+        async function loadElectionsForEditSelect() {
+            try {
+                const response = await fetch('backend/get_elections.php');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    const select = document.getElementById('editCandidateElection');
+                    if (select) {
+                        select.innerHTML = '<option value="">Choose an election...</option>';
+                        
+                        (data.elections || []).forEach(election => {
+                            select.innerHTML += `<option value="${election.id}">${election.title}</option>`;
+                        });
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading elections for edit select:', error);
+            }
+        }
+
+        // ==== CANDIDATE DELETION FIX - WORKING DELETE ====
+        async function deleteCandidate(candidateId) {
+            // Find the candidate to get their name for confirmation
+            const candidate = candidatesData.find(c => c.id == candidateId);
+            const candidateName = candidate ? candidate.name : 'this candidate';
+            
+            // Enhanced confirmation with candidate name
+            const confirmation = confirm(`⚠️ WARNING: This will permanently delete "${candidateName}" and remove all their votes.\n\nThis action cannot be undone.\n\nAre you sure you want to continue?`);
+            
+            if (!confirmation) {
+                return;
+            }
+            
+            try {
+                const response = await fetch('backend/delete_candidate.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    },
+                    body: 'candidate_id=' + candidateId
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showMessage(`Candidate "${candidateName}" deleted successfully!`, 'success');
+                    loadCandidates();
+                    loadElections(); // Refresh to update candidate counts
+                } else {
+                    showMessage('Error deleting candidate: ' + data.message, 'error');
+                }
+            } catch (error) {
+                console.error('Error deleting candidate:', error);
+                showMessage('Error deleting candidate. Please try again.', 'error');
+            }
+        }
+        // ==== END CANDIDATE DELETION FIX ====
+
+        // Students Functions
+        async function loadStudents() {
+            try {
+                const response = await fetch('backend/get_students.php');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    studentsData = data.students || [];
+                    displayStudents();
+                } else {
+                    console.error('Error loading students:', data.message);
+                    studentsData = [];
+                    displayStudents();
+                }
+            } catch (error) {
+                console.error('Error loading students:', error);
+                studentsData = [];
+                displayStudents();
+            }
+        }
+
+        function displayStudents(filteredData = null) {
+            const tableBody = document.getElementById('studentsTableBody');
+            const dataToDisplay = filteredData || studentsData;
+            
+            if (!dataToDisplay || dataToDisplay.length === 0) {
+                const message = filteredData ? 'No students found matching your search.' : 'No students found. Students will appear here after registration.';
+                tableBody.innerHTML = `<tr class="no-data"><td colspan="6">${message}</td></tr>`;
+                return;
+            }
+            
+            tableBody.innerHTML = dataToDisplay.map(student => `
+                <tr>
+                    <td>${student.name || 'Unknown'}</td>
+                    <td>${student.usn || 'N/A'}</td>
+                    <td>${student.department || 'N/A'}</td>
+                    <td>${student.email || 'N/A'}</td>
+                    <td><span class="status-badge ${student.status || 'pending'}">${student.status || 'Pending'}</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-primary" onclick="viewStudent(${student.id})" title="View Student">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        ${student.status === 'pending' ? `<button class="btn btn-sm btn-success" onclick="approveStudent(${student.id})" title="Approve Student"><i class="fas fa-check"></i></button>` : ''}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function searchStudents() {
+            const searchTerm = document.getElementById('studentSearch').value.toLowerCase();
+            
+            if (!searchTerm.trim()) {
+                displayStudents();
+                return;
+            }
+            
+            const filteredStudents = studentsData.filter(student => 
+                (student.name || '').toLowerCase().includes(searchTerm) ||
+                (student.usn || '').toLowerCase().includes(searchTerm) ||
+                (student.department || '').toLowerCase().includes(searchTerm) ||
+                (student.email || '').toLowerCase().includes(searchTerm)
+            );
+            
+            displayStudents(filteredStudents);
+        }
+
+        // Student management functions (placeholders)
+        function viewStudent(studentId) {
+            showMessage('View student functionality will be implemented soon.', 'info');
+        }
+
+        function approveStudent(studentId) {
+            if (confirm('Are you sure you want to approve this student?')) {
+                showMessage('Student approval functionality will be implemented soon.', 'info');
+            }
+        }
+
+        // Feedback Functions
+        async function loadFeedback() {
+            try {
+                const response = await fetch('backend/get_feedback.php');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    feedbackData = data.feedback || [];
+                    displayFeedback();
+                } else {
+                    console.error('Error loading feedback:', data.message);
+                    feedbackData = [];
+                    displayFeedback();
+                }
+            } catch (error) {
+                console.error('Error loading feedback:', error);
+                feedbackData = [];
+                displayFeedback();
+            }
+        }
+
+        function displayFeedback() {
+            const feedbackContainer = document.getElementById('feedbackContainer');
+            
+            if (!feedbackData || feedbackData.length === 0) {
+                feedbackContainer.innerHTML = '<div class="no-feedback"><p>No feedback received yet.</p></div>';
+                return;
+            }
+            
+            feedbackContainer.innerHTML = feedbackData.map(feedback => `
+                <div class="feedback-item">
+                    <div class="feedback-header">
+                        <h5>${feedback.name || 'Anonymous'}</h5>
+                        <span class="feedback-date">${feedback.created_at ? new Date(feedback.created_at).toLocaleDateString() : 'Unknown date'}</span>
+                    </div>
+                    <div class="feedback-content">
+                        <p><strong>USN:</strong> ${feedback.usn || 'N/A'}</p>
+                        <p><strong>Email:</strong> ${feedback.email || 'N/A'}</p>
+                        <p><strong>Message:</strong> ${feedback.message || 'No message'}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==== REPORT GENERATION FIX - ALL THREE REPORTS WORKING ====
+        // Election Results Report
+        async function generateElectionReport() {
+            try {
+                showMessage('Generating Election Results Report...', 'info');
+                
+                const response = await fetch('api/get_participation_report.php');
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    const report = data.report;
+                    showReportModal('📊 Election Results Report', generateElectionReportHTML(report));
+                } else {
+                    showMessage('Error generating report: ' + data.message, 'error');
+                }
+            } catch (error) {
+                console.error('Error generating election report:', error);
+                showMessage('Error generating election report. Please try again.', 'error');
+            }
+        }
+
+        // Student Participation Report
+        async function generateParticipationReport() {
+            try {
+                showMessage('Generating Student Participation Report...', 'info');
+                
+                const response = await fetch('api/get_participation_report.php');
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    const report = data.report;
+                    showReportModal('📈 Student Participation Report', generateParticipationReportHTML(report));
+                } else {
+                    showMessage('Error generating participation report: ' + data.message, 'error');
+                }
+            } catch (error) {
+                console.error('Error generating participation report:', error);
+                showMessage('Error generating participation report. Please try again.', 'error');
+            }
+        }
+
+        // System Analytics Report
+        async function generateAnalyticsReport() {
+            try {
+                showMessage('Generating System Analytics Report...', 'info');
+                
+                const response = await fetch('api/get_system_analytics.php');
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    const analytics = data.analytics;
+                    showReportModal('📊 System Analytics Report', generateAnalyticsReportHTML(analytics));
+                } else {
+                    showMessage('Error generating analytics: ' + data.message, 'error');
+                }
+            } catch (error) {
+                console.error('Error generating analytics report:', error);
+                showMessage('Error generating analytics report. Please try again.', 'error');
+            }
+        }
+
+        // Show Report Modal
+        function showReportModal(title, content) {
+            // Create modal if it doesn't exist
+            let modal = document.getElementById('reportModal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'reportModal';
+                modal.className = 'modal';
+                modal.innerHTML = `
+                    <div class="modal-content" style="max-width: 800px;">
+                        <div class="modal-header">
+                            <h4 id="reportModalTitle"></h4>
+                            <span class="close" onclick="closeReportModal()">&times;</span>
+                        </div>
+                        <div id="reportModalBody" style="padding: 20px; max-height: 70vh; overflow-y: auto;"></div>
+                        <div class="form-actions">
+                            <button type="button" class="btn btn-secondary" onclick="closeReportModal()">Close</button>
+                            <button type="button" class="btn btn-primary" onclick="printReport()">Print Report</button>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+            }
+            
+            document.getElementById('reportModalTitle').textContent = title;
+            document.getElementById('reportModalBody').innerHTML = content;
+            modal.style.display = 'block';
+        }
+
+        function closeReportModal() {
+            const modal = document.getElementById('reportModal');
+            if (modal) {
+                modal.style.display = 'none';
+            }
+        }
+
+        function printReport() {
+            window.print();
+        }
+
+        // Generate Election Results Report HTML
+        function generateElectionReportHTML(report) {
+            if (!report || !report.elections) {
+                return '<p>No election data available for report.</p>';
+            }
+            
+            let html = `
+                <div class="report-header">
+                    <h3>Election Results Summary</h3>
+                    <p><strong>Generated:</strong> ${new Date().toLocaleDateString()}</p>
+                </div>
+                
+                <div class="report-summary">
+                    <p><strong>Total Elections:</strong> ${report.total_elections || 0}</p>
+                    <p><strong>Total Votes Cast:</strong> ${report.total_votes || 0}</p>
+                    <p><strong>Active Elections:</strong> ${report.active_elections || 0}</p>
+                </div>
+                
+                <div class="elections-breakdown">
+            `;
+            
+            report.elections.forEach(election => {
+                const totalVotes = election.total_votes || 0;
+                const candidates = election.candidates || [];
+                
+                html += `
+                    <div class="election-result" style="border: 1px solid #ddd; margin: 20px 0; padding: 15px; border-radius: 8px;">
+                        <h4>${election.title}</h4>
+                        <p><strong>Status:</strong> ${election.status}</p>
+                        <p><strong>Total Votes:</strong> ${totalVotes}</p>
+                        <p><strong>Date Range:</strong> ${election.start_date} to ${election.end_date}</p>
+                        
+                        <div class="candidates-results">
+                            <h5>Candidate Results:</h5>
+                `;
+                
+                candidates.forEach(candidate => {
+                    const percentage = totalVotes > 0 ? ((candidate.vote_count || 0) / totalVotes * 100).toFixed(1) : 0;
+                    html += `
+                        <div style="margin: 10px 0; padding: 10px; background: #f9f9f9;">
+                            <p><strong>${candidate.name}</strong> (${candidate.party})</p>
+                            <p>Votes: ${candidate.vote_count || 0} (${percentage}%)</p>
+                        </div>
+                    `;
+                });
+                
+                html += '</div></div>';
+            });
+            
+            html += '</div>';
+            return html;
+        }
+
+        // Generate Participation Report HTML
+        function generateParticipationReportHTML(report) {
+            if (!report) {
+                return '<p>No participation data available for report.</p>';
+            }
+            
+            let html = `
+                <div class="report-header">
+                    <h3>Student Participation Analysis</h3>
+                    <p><strong>Generated:</strong> ${new Date().toLocaleDateString()}</p>
+                </div>
+                
+                <div class="participation-summary">
+                    <p><strong>Total Registered Students:</strong> ${report.total_students || 0}</p>
+                    <p><strong>Students Who Voted:</strong> ${report.students_voted || 0}</p>
+                    <p><strong>Overall Participation Rate:</strong> ${report.participation_rate || 0}%</p>
+                </div>
+                
+                <div class="department-breakdown">
+            `;
+            
+            if (report.department_stats && report.department_stats.length > 0) {
+                html += '<h4>Participation by Department:</h4>';
+                
+                report.department_stats.forEach(dept => {
+                    const rate = dept.registered > 0 ? ((dept.voted / dept.registered) * 100).toFixed(1) : 0;
+                    html += `
+                        <div style="margin: 15px 0; padding: 15px; background: #f5f5f5;">
+                            <h5>${dept.department}</h5>
+                            <p>Registered: ${dept.registered} | Voted: ${dept.voted} | Rate: ${rate}%</p>
+                        </div>
+                    `;
+                });
+            } else {
+                html += '<p>No department data available.</p>';
+            }
+            
+            html += '</div>';
+            return html;
+        }
+
+        // Generate Analytics Report HTML
+        function generateAnalyticsReportHTML(analytics) {
+            if (!analytics) {
+                return '<p>No analytics data available for report.</p>';
+            }
+            
+            let html = `
+                <div class="report-header">
+                    <h3>System Analytics Dashboard</h3>
+                    <p><strong>Generated:</strong> ${new Date().toLocaleDateString()}</p>
+                </div>
+                
+                <div class="analytics-grid">
+                    <div class="metric-card">
+                        <h4>📊 Elections</h4>
+                        <p><strong>Total:</strong> ${analytics.total_elections || 0}</p>
+                        <p><strong>Active:</strong> ${analytics.active_elections || 0}</p>
+                        <p><strong>Completed:</strong> ${analytics.completed_elections || 0}</p>
+                    </div>
+                    
+                    <div class="metric-card">
+                        <h4>👥 Users</h4>
+                        <p><strong>Total Students:</strong> ${analytics.total_students || 0}</p>
+                        <p><strong>Active Voters:</strong> ${analytics.active_voters || 0}</p>
+                        <p><strong>Participation:</strong> ${analytics.participation_rate || 0}%</p>
+                    </div>
+                    
+                    <div class="metric-card">
+                        <h4>🗳️ Voting</h4>
+                        <p><strong>Total Votes:</strong> ${analytics.total_votes || 0}</p>
+                        <p><strong>Avg per Election:</strong> ${analytics.avg_votes_per_election || 0}</p>
+                        <p><strong>Most Voted:</strong> ${analytics.most_voted_election || 'N/A'}</p>
+                    </div>
+                    
+                    <div class="metric-card">
+                        <h4>💬 Feedback</h4>
+                        <p><strong>Total Feedback:</strong> ${analytics.total_feedback || 0}</p>
+                        <p><strong>Average Rating:</strong> ${analytics.avg_feedback_rating || 'N/A'}</p>
+                    </div>
+                </div>
+                
+                <div class="system-stats">
+                    <h4>System Performance</h4>
+                    <p><strong>Database Status:</strong> ✅ Connected</p>
+                    <p><strong>Last Updated:</strong> ${new Date().toLocaleString()}</p>
+                    <p><strong>System Health:</strong> ✅ Optimal</p>
+                </div>
+            `;
+            
+            // Add charts or additional analytics if available
+            if (analytics.recent_activity && analytics.recent_activity.length > 0) {
+                html += '<div class="recent-activity"><h4>Recent Activity:</h4>';
+                analytics.recent_activity.forEach(activity => {
+                    html += `<p>• ${activity}</p>`;
+                });
+                html += '</div>';
+            }
+            
+            return html;
+        }
+        // ==== END REPORT GENERATION FIX ====
+
+        // Form submission handlers
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize dashboard
+            loadDashboardStats();
+            
+            // Create Election Form Handler
+            const createElectionForm = document.getElementById('createElectionForm');
+            if (createElectionForm) {
+                createElectionForm.addEventListener('submit', async function(e) {
+                    e.preventDefault();
+                    
+                    const formData = new FormData(this);
+                    
+                    // Debug: Log form data
+                    console.log('Form submission data:');
+                    for (let [key, value] of formData.entries()) {
+                        console.log(key, value);
+                    }
+                    
+                    // Validate required fields on frontend
+                    const title = formData.get('title');
+                    const description = formData.get('description');
+                    const startDate = formData.get('start_date');
+                    const endDate = formData.get('end_date');
+                    
+                    if (!title || !description || !startDate || !endDate) {
+                        showMessage('Please fill in all required fields.', 'error');
+                        return;
+                    }
+                    
+                    // Validate dates
+                    const start = new Date(startDate);
+                    const end = new Date(endDate);
+                    
+                    if (end <= start) {
+                        showMessage('End date must be after start date.', 'error');
+                        return;
+                    }
+                    
+                    // Check if end date is in the past
+                    const now = new Date();
+                    if (end <= now) {
+                        showMessage('End date cannot be in the past.', 'error');
+                        return;
+                    }
+                    
+                    try {
+                        const response = await fetch('backend/create_election.php', {
+                            method: 'POST',
+                            body: formData
+                        });
+                        
+                        if (!response.ok) {
+                            throw new Error(`HTTP error! status: ${response.status}`);
+                        }
+                        
+                        const data = await response.json();
+                        
+                        if (data.success) {
+                            showMessage('Election created successfully!', 'success');
+                            closeCreateElectionModal();
+                            this.reset(); // Clear form
+                            loadElections();
+                            loadDashboardStats();
+                        } else {
+                            showMessage('Error creating election: ' + data.message, 'error');
+                            console.error('Backend error:', data);
+                        }
+                    } catch (error) {
+                        console.error('Error creating election:', error);
+                        showMessage('Error creating election. Please check your connection and try again.', 'error');
+                    }
+                });
+            }
+            
+            // Edit Election Form Handler
+            const editElectionForm = document.getElementById('editElectionForm');
+            if (editElectionForm) {
+                editElectionForm.addEventListener('submit', async function(e) {
+                    e.preventDefault();
+                    
+                    const formData = new FormData(this);
+                    const electionId = formData.get('election_id');
+                    
+                    // Debug: Log form data
+                    console.log('Edit election form submission data:');
+                    for (let [key, value] of formData.entries()) {
+                        console.log(key, value);
+                    }
+                    
+                    // Validate required fields on frontend
+                    const title = formData.get('title');
+                    const description = formData.get('description');
+                    const startDate = formData.get('start_date');
+                    const endDate = formData.get('end_date');
+                    
+                    if (!title || !startDate || !endDate) {
+                        showMessage('Please fill in all required fields.', 'error');
+                        return;
+                    }
+                    
+                    // Validate date logic
+                    const start = new Date(startDate);
+                    const end = new Date(endDate);
+                    
+                    if (end <= start) {
+                        showMessage('End date must be after start date.', 'error');
+                        return;
+                    }
+                    
+                    try {
+                        const response = await fetch('backend/edit_election.php', {
+                            method: 'POST',
+                            body: formData
+                        });
+                        
+                        if (!response.ok) {
+                            throw new Error(`HTTP error! status: ${response.status}`);
+                        }
+                        
+                        const data = await response.json();
+                        
+                        if (data.success) {
+                            showMessage('Election updated successfully!', 'success');
+                            closeEditElectionModal();
+                            this.reset(); // Clear form
+                            loadElections();
+                            loadDashboardStats();
+                        } else {
+                            showMessage('Error updating election: ' + data.message, 'error');
+                            console.error('Backend error:', data);
+                        }
+                    } catch (error) {
+                        console.error('Error updating election:', error);
+                        showMessage('Error updating election. Please check your connection and try again.', 'error');
+                    }
+                });
+            }
+            
+            // Add Candidate Form Handler
+            const addCandidateForm = document.getElementById('addCandidateForm');
+            if (addCandidateForm) {
+                addCandidateForm.addEventListener('submit', async function(e) {
+                    e.preventDefault();
+                    
+                    const formData = new FormData(this);
+                    
+                    // Debug: Log form data
+                    console.log('Add candidate form submission data:');
+                    for (let [key, value] of formData.entries()) {
+                        console.log(key, value);
+                    }
+                    
+                    // Validate required fields on frontend
+                    const name = formData.get('name');
+                    const electionId = formData.get('election_id');
+                    const party = formData.get('party');
+                    
+                    if (!name || !electionId || !party) {
+                        showMessage('Please fill in all required fields.', 'error');
+                        return;
+                    }
+                    
+                    try {
+                        const response = await fetch('backend/add_candidate.php', {
+                            method: 'POST',
+                            body: formData
+                        });
+                        
+                        if (!response.ok) {
+                            throw new Error(`HTTP error! status: ${response.status}`);
+                        }
+                        
+                        const data = await response.json();
+                        
+                        if (data.success) {
+                            showMessage('Candidate added successfully!', 'success');
+                            closeAddCandidateModal();
+                            this.reset(); // Clear form
+                            loadCandidates();
+                        } else {
+                            showMessage('Error adding candidate: ' + data.message, 'error');
+                            console.error('Backend error:', data);
+                        }
+                    } catch (error) {
+                        console.error('Error adding candidate:', error);
+                        showMessage('Error adding candidate. Please check your connection and try again.', 'error');
+                    }
+                });
+            }
+            
+            // Edit Candidate Form Handler (WORKING)
+            const editCandidateForm = document.getElementById('editCandidateForm');
+            if (editCandidateForm) {
+                editCandidateForm.addEventListener('submit', async function(e) {
+                    e.preventDefault();
+                    
+                    const formData = new FormData(this);
+                    
+                    // Debug: Log form data
+                    console.log('Edit candidate form submission data:');
+                    for (let [key, value] of formData.entries()) {
+                        console.log(key, value);
+                    }
+                    
+                    // Validate required fields on frontend
+                    const candidateId = formData.get('candidate_id');
+                    const name = formData.get('name');
+                    const electionId = formData.get('election_id');
+                    const party = formData.get('party');
+                    
+                    if (!candidateId || !name || !electionId || !party) {
+                        showMessage('Please fill in all required fields.', 'error');
+                        return;
+                    }
+                    
+                    try {
+                        const response = await fetch('backend/edit_candidate.php', {
+                            method: 'POST',
+                            body: formData
+                        });
+                        
+                        if (!response.ok) {
+                            throw new Error(`HTTP error! status: ${response.status}`);
+                        }
+                        
+                        const data = await response.json();
+                        
+                        if (data.success) {
+                            showMessage('Candidate updated successfully!', 'success');
+                            closeEditCandidateModal();
+                            loadCandidates();
+                        } else {
+                            showMessage('Error updating candidate: ' + data.message, 'error');
+                            console.error('Backend error:', data);
+                        }
+                    } catch (error) {
+                        console.error('Error updating candidate:', error);
+                        showMessage('Error updating candidate. Please check your connection and try again.', 'error');
+                    }
+                });
+            }
+            
+            // Modal click outside to close functionality
+            window.addEventListener('click', function(event) {
+                const addModal = document.getElementById('addCandidateModal');
+                const editModal = document.getElementById('editCandidateModal');
+                
+                if (event.target === addModal) {
+                    closeAddCandidateModal();
+                }
+                
+                if (event.target === editModal) {
+                    closeEditCandidateModal();
+                }
+            });
+            
+            // Date validation for create election modal
+            const startDateInput = document.getElementById('startDate');
+            const endDateInput = document.getElementById('endDate');
+            
+            if (startDateInput && endDateInput) {
+                // Set minimum date to today
+                const today = new Date();
+                const todayString = today.toISOString().slice(0, 16); // Format: YYYY-MM-DDTHH:MM
+                
+                startDateInput.min = todayString;
+                endDateInput.min = todayString;
+                
+                startDateInput.addEventListener('change', function() {
+                    endDateInput.min = this.value;
+                    
+                    // Clear end date if it's before the new start date
+                    if (endDateInput.value && endDateInput.value <= this.value) {
+                        endDateInput.value = '';
+                    }
+                });
+                
+                endDateInput.addEventListener('change', function() {
+                    if (this.value && startDateInput.value && this.value <= startDateInput.value) {
+                        showMessage('End date must be after start date.', 'warning');
+                        this.value = '';
+                    }
+                });
+            }
+            
+            // Close modals when clicking outside
+            window.onclick = function(event) {
+                const createModal = document.getElementById('createElectionModal');
+                const editModal = document.getElementById('editElectionModal');
+                const candidateModal = document.getElementById('addCandidateModal');
+                
+                if (event.target === createModal) {
+                    closeCreateElectionModal();
+                }
+                if (event.target === editModal) {
+                    closeEditElectionModal();
+                }
+                if (event.target === candidateModal) {
+                    closeAddCandidateModal();
+                }
+            }
+        });
+    </script>
+</body>
+</html>

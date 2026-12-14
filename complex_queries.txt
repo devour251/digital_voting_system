@@ -1,0 +1,483 @@
+-- ========================================================================
+-- UVCE Digital Voting System - Complex SQL Queries and Views
+-- DBMS Mini Project Demonstration
+-- Author: MiniMax Agent
+-- Database: MariaDB/MySQL
+-- ========================================================================
+
+USE uvce_voting_system;
+
+-- ========================================================================
+-- QUERY 1: ELECTION SUMMARY WITH TOTAL VOTES AND CANDIDATES
+-- ========================================================================
+-- COMPLEXITY: Uses INNER JOIN on 3 tables + Multiple Aggregate Functions + GROUP BY
+-- PURPOSE: Shows complete election overview with participation statistics
+-- ========================================================================
+
+-- Query 1: Complex Query
+SELECT 
+    e.election_id,
+    e.election_name,
+    e.status,
+    DATE_FORMAT(e.start_date, '%d-%b-%Y %H:%i') as start_date,
+    DATE_FORMAT(e.end_date, '%d-%b-%Y %H:%i') as end_date,
+    a.admin_name as created_by,
+    COUNT(DISTINCT c.candidate_id) as total_candidates,
+    COUNT(DISTINCT v.vote_id) as total_votes_cast,
+    COUNT(DISTINCT v.voter_id) as unique_voters_participated,
+    ROUND(COUNT(DISTINCT v.voter_id) * 100.0 / 
+        (SELECT COUNT(*) FROM voter WHERE is_active = TRUE), 2) as voter_turnout_percentage
+FROM election e
+INNER JOIN admin a ON e.created_by = a.admin_id
+LEFT JOIN candidate c ON e.election_id = c.election_id AND c.is_active = TRUE
+LEFT JOIN votes v ON e.election_id = v.election_id
+GROUP BY e.election_id, e.election_name, e.status, e.start_date, e.end_date, a.admin_name
+ORDER BY e.start_date DESC;
+
+-- View 1: Election Summary View
+CREATE OR REPLACE VIEW vw_election_summary AS
+SELECT 
+    e.election_id,
+    e.election_name,
+    e.status,
+    DATE_FORMAT(e.start_date, '%d-%b-%Y %H:%i') as start_date,
+    DATE_FORMAT(e.end_date, '%d-%b-%Y %H:%i') as end_date,
+    a.admin_name as created_by,
+    COUNT(DISTINCT c.candidate_id) as total_candidates,
+    COUNT(DISTINCT v.vote_id) as total_votes_cast,
+    COUNT(DISTINCT v.voter_id) as unique_voters_participated,
+    ROUND(COUNT(DISTINCT v.voter_id) * 100.0 / 
+        (SELECT COUNT(*) FROM voter WHERE is_active = TRUE), 2) as voter_turnout_percentage
+FROM election e
+INNER JOIN admin a ON e.created_by = a.admin_id
+LEFT JOIN candidate c ON e.election_id = c.election_id AND c.is_active = TRUE
+LEFT JOIN votes v ON e.election_id = v.election_id
+GROUP BY e.election_id, e.election_name, e.status, e.start_date, e.end_date, a.admin_name
+ORDER BY e.start_date DESC;
+
+/*
+ OUTPUT COLUMNS:
+ - election_id: Unique election identifier
+ - election_name: Name of the election
+ - status: Current status (upcoming/ongoing/completed)
+ - start_date: Election start date (formatted)
+ - end_date: Election end date (formatted)
+ - created_by: Admin who created the election
+ - total_candidates: Number of candidates in this election
+ - total_votes_cast: Total number of votes received
+ - unique_voters_participated: Number of distinct students who voted
+ - voter_turnout_percentage: Percentage of eligible voters who participated
+ 
+ WHY COMPLEX:
+ - Uses INNER JOIN (election ⟕ admin)
+ - Uses LEFT JOIN (election ⟕ candidate, election ⟕ votes)
+ - Multiple aggregate functions: COUNT(DISTINCT ...)
+ - GROUP BY with multiple columns
+ - Subquery for calculating turnout percentage
+ - Date formatting with DATE_FORMAT()
+*/
+
+
+-- ========================================================================
+-- QUERY 2: TOP VOTED CANDIDATES PER ELECTION WITH RANKING
+-- ========================================================================
+-- COMPLEXITY: Uses Window Functions (RANK) + Multiple JOINs + Aggregate Functions
+-- PURPOSE: Shows candidates ranked by votes in each election
+-- ========================================================================
+
+-- Query 2: Complex Query
+SELECT 
+    e.election_id,
+    e.election_name,
+    e.status,
+    c.candidate_id,
+    c.candidate_name,
+    c.candidate_position,
+    c.vote_count,
+    RANK() OVER (PARTITION BY e.election_id ORDER BY c.vote_count DESC) as rank_in_election,
+    ROUND((c.vote_count * 100.0 / NULLIF(SUM(c.vote_count) OVER (PARTITION BY e.election_id), 0)), 2) as vote_share_percentage,
+    (SELECT COUNT(*) FROM votes WHERE election_id = e.election_id) as total_votes_in_election,
+    CASE 
+        WHEN RANK() OVER (PARTITION BY e.election_id ORDER BY c.vote_count DESC) = 1 THEN 'WINNER'
+        WHEN RANK() OVER (PARTITION BY e.election_id ORDER BY c.vote_count DESC) = 2 THEN 'RUNNER-UP'
+        ELSE 'PARTICIPANT'
+    END as result_status
+FROM candidate c
+INNER JOIN election e ON c.election_id = e.election_id
+WHERE c.is_active = TRUE
+ORDER BY e.election_id, rank_in_election;
+
+-- View 2: Candidate Rankings View
+CREATE OR REPLACE VIEW vw_candidate_rankings AS
+SELECT 
+    e.election_id,
+    e.election_name,
+    e.status,
+    c.candidate_id,
+    c.candidate_name,
+    c.candidate_position,
+    c.vote_count,
+    RANK() OVER (PARTITION BY e.election_id ORDER BY c.vote_count DESC) as rank_in_election,
+    ROUND((c.vote_count * 100.0 / NULLIF(SUM(c.vote_count) OVER (PARTITION BY e.election_id), 0)), 2) as vote_share_percentage,
+    (SELECT COUNT(*) FROM votes WHERE election_id = e.election_id) as total_votes_in_election,
+    CASE 
+        WHEN RANK() OVER (PARTITION BY e.election_id ORDER BY c.vote_count DESC) = 1 THEN 'WINNER'
+        WHEN RANK() OVER (PARTITION BY e.election_id ORDER BY c.vote_count DESC) = 2 THEN 'RUNNER-UP'
+        ELSE 'PARTICIPANT'
+    END as result_status
+FROM candidate c
+INNER JOIN election e ON c.election_id = e.election_id
+WHERE c.is_active = TRUE
+ORDER BY e.election_id, rank_in_election;
+
+/*
+ OUTPUT COLUMNS:
+ - election_id, election_name, status: Election details
+ - candidate_id, candidate_name, candidate_position: Candidate details
+ - vote_count: Total votes received by candidate
+ - rank_in_election: Rank of candidate in their election (1 = highest votes)
+ - vote_share_percentage: Percentage of votes this candidate got
+ - total_votes_in_election: Total votes cast in this election
+ - result_status: WINNER/RUNNER-UP/PARTICIPANT based on rank
+ 
+ WHY COMPLEX:
+ - Uses INNER JOIN (candidate ⟕ election)
+ - Uses Window Functions: RANK() OVER (PARTITION BY ... ORDER BY ...)
+ - Uses Window Functions: SUM() OVER (PARTITION BY ...)
+ - Subquery in SELECT clause
+ - CASE statement for conditional logic
+ - NULLIF to handle division by zero
+ - Aggregate calculations per partition
+*/
+
+
+-- ========================================================================
+-- QUERY 3: DEPARTMENT-WISE VOTER PARTICIPATION ANALYSIS
+-- ========================================================================
+-- COMPLEXITY: Uses LEFT JOINs on 3 tables + Multiple Aggregates + GROUP BY
+-- PURPOSE: Analyzes which departments have highest voter engagement
+-- ========================================================================
+
+-- Query 3: Complex Query
+SELECT 
+    v.department,
+    COUNT(DISTINCT v.voter_id) as total_students_registered,
+    COUNT(DISTINCT vt.voter_id) as students_who_voted,
+    COUNT(DISTINCT v.voter_id) - COUNT(DISTINCT vt.voter_id) as students_not_voted,
+    ROUND((COUNT(DISTINCT vt.voter_id) * 100.0 / NULLIF(COUNT(DISTINCT v.voter_id), 0)), 2) as participation_percentage,
+    COUNT(DISTINCT c.candidate_id) as students_as_candidates,
+    COUNT(DISTINCT vt.vote_id) as total_votes_cast_by_dept,
+    ROUND(AVG(DISTINCT f.feedback_rating), 2) as avg_feedback_rating,
+    COUNT(DISTINCT f.feedback_id) as total_feedback_submitted,
+    CASE 
+        WHEN COUNT(DISTINCT vt.voter_id) * 100.0 / NULLIF(COUNT(DISTINCT v.voter_id), 0) >= 75 THEN 'EXCELLENT'
+        WHEN COUNT(DISTINCT vt.voter_id) * 100.0 / NULLIF(COUNT(DISTINCT v.voter_id), 0) >= 50 THEN 'GOOD'
+        WHEN COUNT(DISTINCT vt.voter_id) * 100.0 / NULLIF(COUNT(DISTINCT v.voter_id), 0) >= 25 THEN 'AVERAGE'
+        ELSE 'POOR'
+    END as engagement_level
+FROM voter v
+LEFT JOIN votes vt ON v.voter_id = vt.voter_id
+LEFT JOIN candidate c ON v.voter_id = c.voter_id AND c.is_active = TRUE
+LEFT JOIN feedback f ON v.voter_id = f.voter_id
+WHERE v.is_active = TRUE
+GROUP BY v.department
+ORDER BY participation_percentage DESC, total_students_registered DESC;
+
+-- View 3: Department Participation Analysis View
+CREATE OR REPLACE VIEW vw_department_participation AS
+SELECT 
+    v.department,
+    COUNT(DISTINCT v.voter_id) as total_students_registered,
+    COUNT(DISTINCT vt.voter_id) as students_who_voted,
+    COUNT(DISTINCT v.voter_id) - COUNT(DISTINCT vt.voter_id) as students_not_voted,
+    ROUND((COUNT(DISTINCT vt.voter_id) * 100.0 / NULLIF(COUNT(DISTINCT v.voter_id), 0)), 2) as participation_percentage,
+    COUNT(DISTINCT c.candidate_id) as students_as_candidates,
+    COUNT(DISTINCT vt.vote_id) as total_votes_cast_by_dept,
+    ROUND(AVG(DISTINCT f.feedback_rating), 2) as avg_feedback_rating,
+    COUNT(DISTINCT f.feedback_id) as total_feedback_submitted,
+    CASE 
+        WHEN COUNT(DISTINCT vt.voter_id) * 100.0 / NULLIF(COUNT(DISTINCT v.voter_id), 0) >= 75 THEN 'EXCELLENT'
+        WHEN COUNT(DISTINCT vt.voter_id) * 100.0 / NULLIF(COUNT(DISTINCT v.voter_id), 0) >= 50 THEN 'GOOD'
+        WHEN COUNT(DISTINCT vt.voter_id) * 100.0 / NULLIF(COUNT(DISTINCT v.voter_id), 0) >= 25 THEN 'AVERAGE'
+        ELSE 'POOR'
+    END as engagement_level
+FROM voter v
+LEFT JOIN votes vt ON v.voter_id = vt.voter_id
+LEFT JOIN candidate c ON v.voter_id = c.voter_id AND c.is_active = TRUE
+LEFT JOIN feedback f ON v.voter_id = f.voter_id
+WHERE v.is_active = TRUE
+GROUP BY v.department
+ORDER BY participation_percentage DESC, total_students_registered DESC;
+
+/*
+ OUTPUT COLUMNS:
+ - department: Department name (CSE, ECE, EEE, etc.)
+ - total_students_registered: Total students from this department
+ - students_who_voted: Number of students who cast at least one vote
+ - students_not_voted: Students who never voted
+ - participation_percentage: Percentage of students who participated
+ - students_as_candidates: Students from dept who became candidates
+ - total_votes_cast_by_dept: Total votes cast by this department
+ - avg_feedback_rating: Average rating in feedback (1-5 scale)
+ - total_feedback_submitted: Number of feedback submissions
+ - engagement_level: EXCELLENT/GOOD/AVERAGE/POOR based on participation
+ 
+ WHY COMPLEX:
+ - Uses LEFT JOIN on 3 tables (voter ⟕ votes, voter ⟕ candidate, voter ⟕ feedback)
+ - Multiple aggregate functions: COUNT(DISTINCT ...), AVG()
+ - GROUP BY department
+ - CASE statement with nested calculation
+ - NULLIF to prevent division by zero
+ - Calculated columns (students_not_voted)
+ - WHERE clause filtering
+*/
+
+
+-- ========================================================================
+-- QUERY 4: FEEDBACK ANALYSIS WITH VOTER AND ELECTION DETAILS
+-- ========================================================================
+-- COMPLEXITY: Uses INNER + LEFT JOINs on 4 tables + Aggregates
+-- PURPOSE: Shows comprehensive feedback data with voter/election/admin context
+-- ========================================================================
+
+-- Query 4: Complex Query
+SELECT 
+    f.feedback_id,
+    f.feedback_type,
+    v.voter_name,
+    v.usn,
+    v.department,
+    v.voter_email,
+    COALESCE(e.election_name, 'General Feedback') as related_election,
+    e.status as election_status,
+    f.feedback_rating,
+    LEFT(f.comments, 100) as feedback_preview,
+    f.status as feedback_status,
+    COALESCE(a.admin_name, 'Not Responded') as responded_by,
+    f.created_at as submitted_on,
+    f.responded_at,
+    DATEDIFF(f.responded_at, f.created_at) as response_time_days,
+    CASE 
+        WHEN f.status = 'responded' THEN 'CLOSED'
+        WHEN DATEDIFF(NOW(), f.created_at) > 7 AND f.status = 'pending' THEN 'OVERDUE'
+        WHEN f.status = 'pending' THEN 'PENDING'
+        ELSE 'IN_PROGRESS'
+    END as priority_status
+FROM feedback f
+INNER JOIN voter v ON f.voter_id = v.voter_id
+LEFT JOIN election e ON f.election_id = e.election_id
+LEFT JOIN admin a ON f.responded_by = a.admin_id
+ORDER BY 
+    CASE 
+        WHEN f.status = 'pending' AND DATEDIFF(NOW(), f.created_at) > 7 THEN 1
+        WHEN f.status = 'pending' THEN 2
+        WHEN f.status = 'reviewed' THEN 3
+        ELSE 4
+    END,
+    f.created_at DESC;
+
+-- View 4: Feedback Details View
+CREATE OR REPLACE VIEW vw_feedback_analysis AS
+SELECT 
+    f.feedback_id,
+    f.feedback_type,
+    v.voter_name,
+    v.usn,
+    v.department,
+    v.voter_email,
+    COALESCE(e.election_name, 'General Feedback') as related_election,
+    e.status as election_status,
+    f.feedback_rating,
+    LEFT(f.comments, 100) as feedback_preview,
+    f.status as feedback_status,
+    COALESCE(a.admin_name, 'Not Responded') as responded_by,
+    f.created_at as submitted_on,
+    f.responded_at,
+    DATEDIFF(f.responded_at, f.created_at) as response_time_days,
+    CASE 
+        WHEN f.status = 'responded' THEN 'CLOSED'
+        WHEN DATEDIFF(NOW(), f.created_at) > 7 AND f.status = 'pending' THEN 'OVERDUE'
+        WHEN f.status = 'pending' THEN 'PENDING'
+        ELSE 'IN_PROGRESS'
+    END as priority_status
+FROM feedback f
+INNER JOIN voter v ON f.voter_id = v.voter_id
+LEFT JOIN election e ON f.election_id = e.election_id
+LEFT JOIN admin a ON f.responded_by = a.admin_id
+ORDER BY 
+    CASE 
+        WHEN f.status = 'pending' AND DATEDIFF(NOW(), f.created_at) > 7 THEN 1
+        WHEN f.status = 'pending' THEN 2
+        WHEN f.status = 'reviewed' THEN 3
+        ELSE 4
+    END,
+    f.created_at DESC;
+
+/*
+ OUTPUT COLUMNS:
+ - feedback_id: Unique feedback identifier
+ - feedback_type: Type of feedback (general/election_specific/system_issue/suggestion)
+ - voter_name, usn, department, voter_email: Student details
+ - related_election: Election name (or 'General Feedback' if not election-specific)
+ - election_status: Status of related election
+ - feedback_rating: Rating given (1-5)
+ - feedback_preview: First 100 characters of comments
+ - feedback_status: Current status (pending/reviewed/responded)
+ - responded_by: Admin who responded (or 'Not Responded')
+ - submitted_on: When feedback was submitted
+ - responded_at: When admin responded
+ - response_time_days: Days taken to respond
+ - priority_status: CLOSED/OVERDUE/PENDING/IN_PROGRESS
+ 
+ WHY COMPLEX:
+ - Uses INNER JOIN (feedback ⟕ voter)
+ - Uses LEFT JOIN on 2 tables (feedback ⟕ election, feedback ⟕ admin)
+ - String functions: LEFT(), COALESCE()
+ - Date functions: DATEDIFF(), NOW()
+ - Multiple CASE statements for conditional logic
+ - Complex ORDER BY with CASE statement
+ - Joins 4 tables total
+*/
+
+
+-- ========================================================================
+-- QUERY 5: COMPLETE VOTING ACTIVITY LOG (MOST COMPLEX)
+-- ========================================================================
+-- COMPLEXITY: Uses 4-table JOIN + Multiple Aggregates + Subqueries + Window Functions
+-- PURPOSE: Complete audit trail of who voted for whom in which election
+-- ========================================================================
+
+-- Query 5: Complex Query
+SELECT 
+    vt.vote_id,
+    e.election_id,
+    e.election_name,
+    e.status as election_status,
+    v.voter_id,
+    v.voter_name as voter_name,
+    v.usn,
+    v.department as voter_department,
+    c.candidate_id,
+    c.candidate_name,
+    c.candidate_position,
+    vt.voted_at,
+    TIME_FORMAT(TIMEDIFF(vt.voted_at, e.start_date), '%H:%i:%s') as time_after_election_start,
+    ROW_NUMBER() OVER (PARTITION BY e.election_id ORDER BY vt.voted_at) as vote_sequence_number,
+    (SELECT COUNT(*) FROM votes WHERE election_id = e.election_id AND voted_at <= vt.voted_at) as cumulative_votes_at_this_time,
+    (SELECT COUNT(*) FROM votes WHERE election_id = e.election_id) as total_votes_in_election,
+    ROUND(
+        (SELECT COUNT(*) FROM votes WHERE election_id = e.election_id AND voted_at <= vt.voted_at) * 100.0 /
+        NULLIF((SELECT COUNT(*) FROM votes WHERE election_id = e.election_id), 0)
+    , 2) as cumulative_percentage,
+    CASE 
+        WHEN ROW_NUMBER() OVER (PARTITION BY e.election_id ORDER BY vt.voted_at) <= 10 THEN 'EARLY_VOTER'
+        WHEN ROW_NUMBER() OVER (PARTITION BY e.election_id ORDER BY vt.voted_at DESC) <= 10 THEN 'LATE_VOTER'
+        ELSE 'REGULAR_VOTER'
+    END as voter_timing_category
+FROM votes vt
+INNER JOIN election e ON vt.election_id = e.election_id
+INNER JOIN voter v ON vt.voter_id = v.voter_id
+INNER JOIN candidate c ON vt.candidate_id = c.candidate_id
+ORDER BY e.election_id, vt.voted_at;
+
+-- View 5: Voting Activity Log View
+CREATE OR REPLACE VIEW vw_voting_activity_log AS
+SELECT 
+    vt.vote_id,
+    e.election_id,
+    e.election_name,
+    e.status as election_status,
+    v.voter_id,
+    v.voter_name as voter_name,
+    v.usn,
+    v.department as voter_department,
+    c.candidate_id,
+    c.candidate_name,
+    c.candidate_position,
+    vt.voted_at,
+    TIME_FORMAT(TIMEDIFF(vt.voted_at, e.start_date), '%H:%i:%s') as time_after_election_start,
+    ROW_NUMBER() OVER (PARTITION BY e.election_id ORDER BY vt.voted_at) as vote_sequence_number,
+    (SELECT COUNT(*) FROM votes WHERE election_id = e.election_id AND voted_at <= vt.voted_at) as cumulative_votes_at_this_time,
+    (SELECT COUNT(*) FROM votes WHERE election_id = e.election_id) as total_votes_in_election,
+    ROUND(
+        (SELECT COUNT(*) FROM votes WHERE election_id = e.election_id AND voted_at <= vt.voted_at) * 100.0 /
+        NULLIF((SELECT COUNT(*) FROM votes WHERE election_id = e.election_id), 0)
+    , 2) as cumulative_percentage,
+    CASE 
+        WHEN ROW_NUMBER() OVER (PARTITION BY e.election_id ORDER BY vt.voted_at) <= 10 THEN 'EARLY_VOTER'
+        WHEN ROW_NUMBER() OVER (PARTITION BY e.election_id ORDER BY vt.voted_at DESC) <= 10 THEN 'LATE_VOTER'
+        ELSE 'REGULAR_VOTER'
+    END as voter_timing_category
+FROM votes vt
+INNER JOIN election e ON vt.election_id = e.election_id
+INNER JOIN voter v ON vt.voter_id = v.voter_id
+INNER JOIN candidate c ON vt.candidate_id = c.candidate_id
+ORDER BY e.election_id, vt.voted_at;
+
+/*
+ OUTPUT COLUMNS:
+ - vote_id: Unique vote identifier
+ - election_id, election_name, election_status: Election details
+ - voter_id, voter_name, usn, voter_department: Voter details
+ - candidate_id, candidate_name, candidate_position: Candidate voted for
+ - voted_at: Exact timestamp of vote
+ - time_after_election_start: Time elapsed since election started
+ - vote_sequence_number: This vote's sequence number (1st, 2nd, 3rd vote...)
+ - cumulative_votes_at_this_time: Total votes cast up to this point
+ - total_votes_in_election: Final total votes in this election
+ - cumulative_percentage: Percentage of total votes at this timestamp
+ - voter_timing_category: EARLY_VOTER (first 10) / LATE_VOTER (last 10) / REGULAR_VOTER
+ 
+ WHY COMPLEX:
+ - Uses INNER JOIN on 4 tables (votes ⟕ election ⟕ voter ⟕ candidate)
+ - Multiple Window Functions: ROW_NUMBER() OVER (PARTITION BY ... ORDER BY ...)
+ - Three correlated subqueries in SELECT
+ - Date/Time functions: TIME_FORMAT(), TIMEDIFF()
+ - Aggregate functions: COUNT() in subqueries
+ - CASE statement with window function conditions
+ - NULLIF for division safety
+ - Complex ORDER BY
+*/
+
+
+-- ========================================================================
+-- BONUS: USEFUL AGGREGATE QUERIES FOR DEMONSTRATION
+-- ========================================================================
+
+-- Show overall system statistics
+SELECT 
+    'System Statistics' as report_type,
+    (SELECT COUNT(*) FROM voter WHERE is_active = TRUE) as total_active_students,
+    (SELECT COUNT(*) FROM election) as total_elections,
+    (SELECT COUNT(*) FROM candidate WHERE is_active = TRUE) as total_candidates,
+    (SELECT COUNT(*) FROM votes) as total_votes_cast,
+    (SELECT COUNT(*) FROM feedback) as total_feedback_received,
+    (SELECT ROUND(AVG(feedback_rating), 2) FROM feedback) as avg_system_rating,
+    (SELECT COUNT(DISTINCT voter_id) FROM votes) as students_who_voted_at_least_once,
+    ROUND(
+        (SELECT COUNT(DISTINCT voter_id) FROM votes) * 100.0 / 
+        NULLIF((SELECT COUNT(*) FROM voter WHERE is_active = TRUE), 0)
+    , 2) as overall_participation_rate;
+
+-- ========================================================================
+-- HOW TO TEST THE VIEWS
+-- ========================================================================
+
+-- Test View 1: Election Summary
+-- SELECT * FROM vw_election_summary;
+
+-- Test View 2: Candidate Rankings
+-- SELECT * FROM vw_candidate_rankings WHERE election_id = 1;
+
+-- Test View 3: Department Participation
+-- SELECT * FROM vw_department_participation;
+
+-- Test View 4: Feedback Analysis
+-- SELECT * FROM vw_feedback_analysis WHERE feedback_status = 'pending';
+
+-- Test View 5: Voting Activity Log
+-- SELECT * FROM vw_voting_activity_log WHERE election_id = 1 LIMIT 20;
+
+-- ========================================================================
+-- END OF COMPLEX QUERIES AND VIEWS
+-- ========================================================================

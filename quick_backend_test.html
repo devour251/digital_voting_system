@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quick Backend Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-result {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 15px;
+            margin: 15px 0;
+            white-space: pre-wrap;
+            font-family: monospace;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .success {
+            border-color: #28a745;
+            background-color: #d4edda;
+        }
+        .error {
+            border-color: #dc3545;
+            background-color: #f8d7da;
+        }
+        .test-btn {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 10px 5px 10px 0;
+        }
+        .test-btn:hover {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Quick Backend Test</h1>
+        <p>Test the user voting backend to see if elections are loading properly.</p>
+        
+        <button class="test-btn" onclick="testElections()">Test Get Elections</button>
+        <button class="test-btn" onclick="testDashboard()">Test Dashboard</button>
+        <button class="test-btn" onclick="testCandidates()">Test Get Candidates (Election 1)</button>
+        
+        <div id="test-results"></div>
+    </div>
+
+    <script>
+        function testElections() {
+            showLoading();
+            
+            fetch('backend/get_user_elections.php')
+                .then(response => response.json())
+                .then(data => {
+                    showResult('Elections Test', data);
+                })
+                .catch(error => {
+                    showError('Elections Test', error);
+                });
+        }
+        
+        function testDashboard() {
+            showLoading();
+            
+            fetch('backend/user_dashboard.php')
+                .then(response => response.json())
+                .then(data => {
+                    showResult('Dashboard Test', data);
+                })
+                .catch(error => {
+                    showError('Dashboard Test', error);
+                });
+        }
+        
+        function testCandidates() {
+            showLoading();
+            
+            fetch('backend/get_election_candidates.php?election_id=1')
+                .then(response => response.json())
+                .then(data => {
+                    showResult('Candidates Test (Election 1)', data);
+                })
+                .catch(error => {
+                    showError('Candidates Test', error);
+                });
+        }
+        
+        function showLoading() {
+            document.getElementById('test-results').innerHTML = `
+                <div class="test-result">
+                    <strong>🔄 Testing...</strong>
+                    Please wait while we test the backend endpoints.
+                </div>
+            `;
+        }
+        
+        function showResult(testName, data) {
+            const resultDiv = document.createElement('div');
+            resultDiv.className = data.success ? 'test-result success' : 'test-result error';
+            resultDiv.innerHTML = `
+                <strong>✅ ${testName} Result:</strong>
+                ${JSON.stringify(data, null, 2)}
+            `;
+            
+            const container = document.getElementById('test-results');
+            if (container.children.length > 0) {
+                container.appendChild(resultDiv);
+            } else {
+                container.innerHTML = '';
+                container.appendChild(resultDiv);
+            }
+        }
+        
+        function showError(testName, error) {
+            const resultDiv = document.createElement('div');
+            resultDiv.className = 'test-result error';
+            resultDiv.innerHTML = `
+                <strong>❌ ${testName} Error:</strong>
+                ${error.message || error.toString()}
+            `;
+            
+            const container = document.getElementById('test-results');
+            if (container.children.length > 0) {
+                container.appendChild(resultDiv);
+            } else {
+                container.innerHTML = '';
+                container.appendChild(resultDiv);
+            }
+        }
+
+        // Auto-test on load
+        window.onload = function() {
+            console.log('Quick Backend Test Page Loaded');
+            // Uncomment to auto-test on load:
+            // setTimeout(testElections, 1000);
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Backend Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 50px auto; padding: 20px; }
+        .test-section { margin: 30px 0; padding: 20px; border: 1px solid #ddd; border-radius: 5px; }
+        .test-section h3 { margin-top: 0; color: #333; }
+        form { margin: 15px 0; }
+        input, select, button { margin: 5px; padding: 8px; }
+        .result { margin: 10px 0; padding: 10px; border-radius: 3px; }
+        .success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .info { background-color: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+    </style>
+</head>
+<body>
+    <h1>Backend Testing Page</h1>
+    <p>Use this page to test if your backend is working correctly.</p>
+
+    <!-- Database Connection Test -->
+    <div class="test-section">
+        <h3>1. Database Connection Test</h3>
+        <button onclick="testDatabase()">Test Database Connection</button>
+        <div id="dbResult"></div>
+    </div>
+
+    <!-- Registration Test -->
+    <div class="test-section">
+        <h3>2. Registration Test</h3>
+        <form id="testRegistration">
+            <input type="text" id="testFirstName" placeholder="First Name" value="John" required><br>
+            <input type="text" id="testLastName" placeholder="Last Name" value="Doe" required><br>
+            <input type="email" id="testEmail" placeholder="Email" value="john.doe@example.com" required><br>
+            <input type="text" id="testUSN" placeholder="USN (14 chars)" value="1RV21CS001" maxlength="14" required><br>
+            <input type="tel" id="testPhone" placeholder="Phone" value="9876543210" required><br>
+            <select id="testDepartment" required>
+                <option value="">Select Department</option>
+                <option value="Computer Science" selected>Computer Science</option>
+                <option value="Information Science">Information Science</option>
+                <option value="Electronics">Electronics</option>
+            </select><br>
+            <input type="password" id="testPassword" placeholder="Password" value="password123" required><br>
+            <input type="password" id="testConfirmPassword" placeholder="Confirm Password" value="password123" required><br>
+            <button type="submit">Test Registration</button>
+        </form>
+        <div id="regResult"></div>
+    </div>
+
+    <!-- Login Test -->
+    <div class="test-section">
+        <h3>3. Login Test</h3>
+        <form id="testLogin">
+            <input type="text" id="testLoginEmail" placeholder="Email or USN" value="john.doe@example.com" required><br>
+            <input type="password" id="testLoginPassword" placeholder="Password" value="password123" required><br>
+            <button type="submit">Test Login</button>
+        </form>
+        <div id="loginResult"></div>
+    </div>
+
+    <!-- Admin Login Test -->
+    <div class="test-section">
+        <h3>4. Admin Login Test</h3>
+        <form id="testAdminLogin">
+            <input type="email" id="testAdminEmail" placeholder="Admin Email" value="admin@uvce.ac.in" required><br>
+            <input type="password" id="testAdminPassword" placeholder="Admin Password" value="admin123" required><br>
+            <button type="submit">Test Admin Login</button>
+        </form>
+        <div id="adminResult"></div>
+    </div>
+
+    <script>
+        // Test database connection
+        async function testDatabase() {
+            const resultDiv = document.getElementById('dbResult');
+            resultDiv.innerHTML = '<div class="info">Testing database connection...</div>';
+            
+            try {
+                const response = await fetch('backend/test_db.php');
+                const text = await response.text();
+                resultDiv.innerHTML = `<div class="success">Database test completed. Check the results below:</div><div style="border: 1px solid #ddd; padding: 10px; margin-top: 10px; background: white;">${text}</div>`;
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">Database test failed: ${error.message}</div>`;
+            }
+        }
+
+        // Test registration
+        document.getElementById('testRegistration').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const resultDiv = document.getElementById('regResult');
+            resultDiv.innerHTML = '<div class="info">Testing registration...</div>';
+
+            const formData = {
+                firstName: document.getElementById('testFirstName').value,
+                lastName: document.getElementById('testLastName').value,
+                email: document.getElementById('testEmail').value,
+                usn: document.getElementById('testUSN').value,
+                phone: document.getElementById('testPhone').value,
+                department: document.getElementById('testDepartment').value,
+                password: document.getElementById('testPassword').value,
+                confirmPassword: document.getElementById('testConfirmPassword').value
+            };
+
+            try {
+                const response = await fetch('backend/register.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(formData)
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    resultDiv.innerHTML = `<div class="success">${data.message}<br>User ID: ${data.user_id || 'N/A'}</div>`;
+                } else {
+                    resultDiv.innerHTML = `<div class="error">${data.message}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">Registration test failed: ${error.message}</div>`;
+            }
+        });
+
+        // Test login
+        document.getElementById('testLogin').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const resultDiv = document.getElementById('loginResult');
+            resultDiv.innerHTML = '<div class="info">Testing login...</div>';
+
+            const loginData = {
+                login: document.getElementById('testLoginEmail').value,
+                password: document.getElementById('testLoginPassword').value
+            };
+
+            try {
+                const response = await fetch('backend/user_login.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(loginData)
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    resultDiv.innerHTML = `<div class="success">${data.message}<br>User: ${data.user.name} (${data.user.email})</div>`;
+                } else {
+                    resultDiv.innerHTML = `<div class="error">${data.message}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">Login test failed: ${error.message}</div>`;
+            }
+        });
+
+        // Test admin login
+        document.getElementById('testAdminLogin').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const resultDiv = document.getElementById('adminResult');
+            resultDiv.innerHTML = '<div class="info">Testing admin login...</div>';
+
+            const adminData = {
+                email: document.getElementById('testAdminEmail').value,
+                password: document.getElementById('testAdminPassword').value
+            };
+
+            try {
+                const response = await fetch('backend/admin_auth.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(adminData)
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    resultDiv.innerHTML = `<div class="success">${data.message}<br>Admin: ${data.admin.name} (${data.admin.email})</div>`;
+                } else {
+                    resultDiv.innerHTML = `<div class="error">${data.message}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">Admin login test failed: ${error.message}</div>`;
+            }
+        });
+    </script>
+</body>
+</html>
